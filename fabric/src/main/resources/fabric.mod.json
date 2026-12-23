@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "xiyuslogin",
+  "version": "${modVersion}",
+  "name": "XiyusLogin",
+  "environment": "server",
+  "mixins": [
+    "xiyuslogin.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "${mc}",
+    "fabricloader": ">=0.16.0"
+  }
+}

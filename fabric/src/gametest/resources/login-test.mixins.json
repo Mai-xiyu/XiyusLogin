@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "org.xiyu.yee.xiyuslogin.test",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["TestServerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

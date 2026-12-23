@@ -1,0 +1,104 @@
+import java.nio.file.Files
+import java.time.Duration
+
+plugins {
+    id 'xyz.wagyourtail.unimined' version '1.4.2-SNAPSHOT' apply false
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'xyz.wagyourtail.unimined'
+    version = "1.5.0-${minecraft_version}"
+    base.archivesName = "xiyuslogin-${project.name}"
+    java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    repositories {
+        mavenCentral()
+        maven { url 'https://repo.spongepowered.org/repository/maven-public' }
+    }
+    sourceSets.main.java.srcDir rootProject.file('src/main/java')
+    sourceSets.main.resources.srcDir rootProject.file('src/main/resources')
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-proc:none']
+    }
+    def platform = project.name
+    unimined.minecraft {
+        version project.minecraft_version
+        mappings {
+            mojmap()
+            devNamespace "mojmap"
+            devFallbackNamespace "mojmap"
+        }
+        if (platform == 'fabric') {
+            fabric { loader project.fabric_loader }
+        } else if (platform == 'forge') {
+            forge {
+                loader project.forge_loader
+                useToolchains = false
+                mixinConfig("xiyuslogin.mixins.json")
+            }
+        } else {
+            neoForged {
+                loader project.neoforge_loader
+                useToolchains = false
+            }
+        }
+    }
+    configurations.compileClasspath.extendsFrom(configurations.minecraft)
+    configurations.runtimeClasspath.extendsFrom(configurations.minecraft)
+    configurations { toml }
+    dependencies {
+        toml 'com.electronwill.night-config:toml:3.6.7'
+        compileOnly 'com.electronwill.night-config:toml:3.6.7'
+
+        compileOnly 'org.spongepowered:mixin:0.8.7'
+    }
+    if (platform == 'fabric') {
+        jar {
+            from({ configurations.toml.collect { zipTree(it) } }) { include 'com/electronwill/**' }
+        }
+    }
+    processResources {
+        inputs.property 'mc', minecraft_version
+        filesMatching(['fabric.mod.json', 'META-INF/*.toml']) {
+            expand(mc: minecraft_version, modVersion: project.version)
+        }
+    }
+}
+
+// JDBC drivers stay isolated from the loader's module path and other mods.
+subprojects {
+    configurations { drivers }
+    dependencies {
+        drivers('org.xerial:sqlite-jdbc:3.49.1.0') { transitive = false }
+        drivers('com.mysql:mysql-connector-j:9.3.0') { transitive = false }
+    }
+    processResources {
+        from(configurations.drivers) { into 'xiyuslogin/drivers' }
+    }
+}
+
+project(':fabric') {
+    sourceSets {
+        gametest {
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+    }
+    dependencies { gametestImplementation 'com.electronwill.night-config:toml:3.6.7' }
+    tasks.register('gameTest', JavaExec) {
+        timeout = Duration.ofMinutes(2)
+        dependsOn gametestClasses, classes
+        classpath = sourceSets.gametest.runtimeClasspath + sourceSets.main.runtimeClasspath
+        mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotServer'
+        systemProperty 'fabric.development', 'true'
+        systemProperty 'fabric.classPathGroups', [sourceSets.main, sourceSets.gametest].collect {
+            it.output.files.join(File.pathSeparator)
+        }.join(File.pathSeparator * 2)
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(java_version as int) }
+        doFirst {
+            workingDir = Files.createTempDirectory(layout.buildDirectory.get().asFile.toPath(), 'gametest').toFile()
+            systemProperty 'org.sqlite.tmpdir', workingDir.absolutePath
+        }
+    }
+}

@@ -1,0 +1,16 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0"
+[[mods]]
+modId="xiyuslogin"
+version="${modVersion}"
+displayName="XiyusLogin"
+displayTest="IGNORE_SERVER_VERSION"
+[[dependencies.xiyuslogin]]
+modId="minecraft"
+type="required"
+versionRange="[${mc}]"
+ordering="NONE"
+side="SERVER"
+[[mixins]]
+config="xiyuslogin.mixins.json"
