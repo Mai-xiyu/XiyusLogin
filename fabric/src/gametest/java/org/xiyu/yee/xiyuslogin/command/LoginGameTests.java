@@ -110,6 +110,65 @@ public class LoginGameTests {
             } catch (IllegalStateException expected) {
                 h.assertTrue(expected.getCause().getMessage().contains("Conflicting"), "wrong failure");
             }
+            update(Map.of("mode", "ASK", "storage", "SQLITE"));
+            var auth = org.xiyu.yee.xiyuslogin.manager.AuthManager.getInstance();
+            auth.initialize(server);
+            var guest = h.makeMockServerPlayerInLevel();
+            h.assertTrue(org.xiyu.yee.xiyuslogin.manager.FreezeManager.isFrozen(guest.getUUID()), "join freeze");
+            var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "LoginTarget");
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+            var target = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(), profile, cookie.clientInformation());
+            var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+            server.getPlayerList().placeNewPlayer(connection, target, cookie);
+            String force = "xiyuslogin forceauth LoginTarget";
+            auth.setPlayerAuthenticated(guest.getUUID(), true);
+            auth.getFreezeManager().unfreezePlayer(guest.getUUID());
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), force);
+            h.assertTrue(!auth.isAuthenticated(target.getUUID()), "non-operator forceauth");
+            auth.setPlayerAuthenticated(guest.getUUID(), false);
+            auth.getFreezeManager().freezePlayer(guest.getUUID());
+            server.getPlayerList().getOps().add(new net.minecraft.server.players.ServerOpListEntry(
+                    guest.getGameProfile(), 4, false));
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin config language en_us");
+            h.assertTrue(MODE.get() == Mode.ASK, "frozen OP changed language");
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin forceauth @s");
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), force);
+            h.assertTrue(!auth.isAuthenticated(guest.getUUID()) && !auth.isAuthenticated(target.getUUID()),
+                    "unauthenticated OP forceauth");
+            auth.getFreezeManager().unfreezePlayer(guest.getUUID());
+            dispatcher.execute("xiyuslogin forceauth @s", guest.createCommandSourceStack());
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin forceauth @s");
+            h.assertTrue(!auth.isAuthenticated(guest.getUUID()), "forceauth must require authentication even outside freeze");
+            auth.getFreezeManager().freezePlayer(guest.getUUID());
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "register sample12 sample12");
+            h.assertTrue(auth.isAuthenticated(guest.getUUID()) &&
+                    !org.xiyu.yee.xiyuslogin.manager.FreezeManager.isFrozen(guest.getUUID()), "registration unfreeze");
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), force);
+            h.assertTrue(auth.isAuthenticated(target.getUUID()) &&
+                    !org.xiyu.yee.xiyuslogin.manager.FreezeManager.isFrozen(target.getUUID()), "authenticated OP forceauth");
+            auth.setPlayerAuthenticated(target.getUUID(), false);
+            auth.getFreezeManager().freezePlayer(target.getUUID());
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), force);
+            h.assertTrue(auth.isAuthenticated(target.getUUID()), "console forceauth");
+            server.getPlayerList().remove(target);
+            channel.finishAndReleaseAll();
+            Settings.prompt(guest);
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin config gui");
+            h.assertTrue(guest.containerMenu instanceof Settings.Menu, "OP menu");
+            guest.containerMenu.clicked(12, 0, net.minecraft.world.inventory.ClickType.PICKUP, guest);
+            reload();
+            h.assertTrue(MODE.get() == Mode.SERVER && LANGUAGE.get().equals("en_us"), "OP menu click");
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin config mirror GITHUB");
+            h.assertTrue(MODE.get() == Mode.PACK && MIRROR.get() == Mirror.GITHUB, "push pack to connected player");
+            server.getCommands().performPrefixedCommand(guest.createCommandSourceStack(), "xiyuslogin config language zh_cn");
+            h.assertTrue(MODE.get() == Mode.SERVER, "remove pack from connected player");
+            auth.setPlayerAuthenticated(guest.getUUID(), false);
+            auth.getFreezeManager().freezePlayer(guest.getUUID());
+            h.assertTrue(!auth.loginPlayer(guest, "incorrect") && !auth.isAuthenticated(guest.getUUID()), "bad login");
+            h.assertTrue(auth.loginPlayer(guest, "sample12") && auth.isAuthenticated(guest.getUUID()), "valid login");
+            server.getPlayerList().remove(guest);
+            h.assertTrue(!auth.isAuthenticated(guest.getUUID()), "leave clears session");
             System.out.println("XiyusLogin GameTest completed");
             h.succeed();
         } catch (Exception ex) {
