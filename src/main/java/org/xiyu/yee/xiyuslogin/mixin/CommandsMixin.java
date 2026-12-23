@@ -12,19 +12,21 @@ import org.xiyu.yee.xiyuslogin.config.*;
 
 @Mixin(net.minecraft.commands.Commands.class)
 abstract class CommandsMixin {
-    @Inject(method = "<init>", at = @At("RETURN"))
-    private void xiyuslogin$register(CallbackInfo ci) {
-        var dispatcher = ((net.minecraft.commands.Commands)(Object)this).getDispatcher();
+    @Inject(method = "registerVanillaCommands", at = @At("RETURN"))
+    private static void xiyuslogin$register(
+            com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher,
+            net.minecraft.commands.Commands.CommandSelection selection,
+            net.minecraft.commands.CommandBuildContext context, CallbackInfo ci) {
         AuthCommands.register(dispatcher);
         AdminCommands.register(dispatcher);
     }
 
     @Inject(method = "performCommand", at = @At("HEAD"), cancellable = true)
-    private void xiyuslogin$check(com.mojang.brigadier.ParseResults<net.minecraft.commands.CommandSourceStack> results,
-            String input, CallbackInfo ci) {
-        if (results.getContext().getSource().getEntity() instanceof ServerPlayer player
+    private static void xiyuslogin$check(net.minecraft.commands.CommandSourceStack source,
+            net.minecraft.commands.ParseBox.Result results, String input, CallbackInfo ci) {
+        if (source.getEntity() instanceof ServerPlayer player
                 && !AuthManager.getInstance().isAuthenticated(player.getUUID())
-                && !AuthCommandConfig.isAllowedFrozenCommand(results.getReader().getString().trim().split("\\s+", 2)[0])) {
+                && !AuthCommandConfig.isAllowedFrozenCommand(results.commandString().trim().split("\\s+", 2)[0])) {
             ci.cancel();
             player.sendSystemMessage(LoginText.component(XiyusLoginLanguageConfig.FROZEN_COMMAND_BLOCKED));
         }
