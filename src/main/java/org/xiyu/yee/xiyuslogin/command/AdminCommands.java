@@ -21,33 +21,51 @@ import java.util.Map;
 
 public class AdminCommands {
 
+    // Check again at execution: a parsed command may outlive a login or permission change.
+    static boolean authorized(CommandSourceStack source) {
+        return source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER) && (!(source.getEntity() instanceof ServerPlayer player)
+                || (AuthManager.getInstance().isAuthenticated(player.getUUID())
+                && !FreezeManager.isFrozen(player.getUUID())));
+    }
+
+    static com.mojang.brigadier.Command<CommandSourceStack> guarded(
+            com.mojang.brigadier.Command<CommandSourceStack> action) {
+        return context -> {
+            if (!authorized(context.getSource())) {
+                context.getSource().sendFailure(LoginText.component(XiyusLoginLanguageConfig.FROZEN_COMMAND_BLOCKED));
+                return 0;
+            }
+            return action.run(context);
+        };
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("xiyuslogin")
                 .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_OWNERS))
                 .then(Settings.commands())
                 .then(Commands.literal("reload")
-                        .executes(AdminCommands::reload))
+                        .executes(guarded(AdminCommands::reload)))
                 .then(Commands.literal("info")
                         .then(Commands.argument("player", StringArgument.string())
-                                .executes(AdminCommands::playerInfo)))
+                                .executes(guarded(AdminCommands::playerInfo))))
                 .then(Commands.literal("resetpassword")
                         .then(Commands.argument("player", StringArgument.string())
                                 .then(Commands.argument("newPassword", StringArgument.string())
-                                        .executes(AdminCommands::resetPassword))))
+                                        .executes(guarded(AdminCommands::resetPassword)))))
                 .then(Commands.literal("unregister")
                         .then(Commands.argument("player", StringArgument.string())
-                                .executes(AdminCommands::unregister)))
+                                .executes(guarded(AdminCommands::unregister))))
                 .then(Commands.literal("resetrequests")
-                        .executes(AdminCommands::listResetRequests))
+                        .executes(guarded(AdminCommands::listResetRequests)))
                 .then(Commands.literal("approve")
                         .then(Commands.argument("username", StringArgument.string())
-                                .executes(AdminCommands::approveReset)))
+                                .executes(guarded(AdminCommands::approveReset))))
                 .then(Commands.literal("reject")
                         .then(Commands.argument("username", StringArgument.string())
-                                .executes(AdminCommands::rejectReset)))
+                                .executes(guarded(AdminCommands::rejectReset))))
                 .then(Commands.literal("forceauth")
                         .then(Commands.argument("player", EntityArgument.player())
-                                .executes(AdminCommands::forceAuth))));
+                                .executes(guarded(AdminCommands::forceAuth)))));
     }
 
     private static int reload(CommandContext<CommandSourceStack> context) {
@@ -227,12 +245,6 @@ public class AdminCommands {
 
     private static int forceAuth(CommandContext<CommandSourceStack> context) {
         try {
-            if (context.getSource().getEntity() instanceof ServerPlayer executor
-                    && FreezeManager.isFrozen(executor.getUUID())) {
-                context.getSource().sendFailure(LoginText.component(XiyusLoginLanguageConfig.FROZEN_COMMAND_BLOCKED));
-                return 0;
-            }
-
             ServerPlayer player = EntityArgument.getPlayer(context, "player");
             AuthManager authManager = AuthManager.getInstance();
             authManager.setPlayerAuthenticated(player.getUUID(), true);

@@ -36,7 +36,7 @@ enableIpSession = false
 
 文件编辑后可重载，别名及存储需重启。登录前视图由 `authViewMode` 指定，可选 INVENTORY_ONLY、FAKE_POSITION、FLAT_CHUNK、VOID_UNLOADED。密码长度、超时和自定义别名请在 TOML 中设置。避免将别名设成现有管理命令。
 
-玩家使用 `/register <密码> <确认>`、`/login <密码>`，简写为 `/reg`、`/lg`。可用 `/psforget "原因" <新密码>` 提交重置请求。管理员用 `/xiyuslogin resetrequests` 查看并点击批准或拒绝。请通过独立渠道核验申请人。管理命令还包括 info、resetpassword、approve、reject、forceauth。
+玩家使用 `/register <密码> <确认>`、`/login <密码>`，简写为 `/reg`、`/lg`。可用 `/psforget "原因" <新密码>` 提交重置请求。管理员用 `/xiyuslogin resetrequests` 查看并点击批准或拒绝。请通过独立渠道核验申请人。管理命令还包括 info、resetpassword、approve、reject、forceauth。使用 /xiyuslogin forceauth <玩家> 放行在线玩家。执行者必须是拥有 4 级权限的控制台，或已通过认证且未被冻结的 4 级 OP。
 
 ## 存储迁移
 
@@ -57,4 +57,4 @@ enableIpSession = false
 python pack.py
 ```
 
-GameTest 使用 Fabric Loader 启动原版 GameTestServer，工作目录在 fabric/build 下。它覆盖共享的认证和迁移逻辑、命令注入、语言模式、点击组件和菜单限制。要额外测试 MySQL，提供专用空测试库的 XIYUSLOGIN_TEST_MYSQL_URL、XIYUSLOGIN_TEST_MYSQL_USER 和 XIYUSLOGIN_MYSQL_PASSWORD。测试会写入该库。GameTest 不覆盖真实客户端交互、网络下载和其他加载器启动。
+GameTest 使用 Fabric Loader 启动原版 GameTestServer，工作目录在 fabric/build 下。它覆盖共享的认证和迁移逻辑、命令注入、语言模式、点击组件、菜单限制和模拟玩家的进服、认证、放行、退出流程。要额外测试 MySQL，提供专用空测试库的 XIYUSLOGIN_TEST_MYSQL_URL、XIYUSLOGIN_TEST_MYSQL_USER 和 XIYUSLOGIN_MYSQL_PASSWORD。测试会写入该库。GameTest 不覆盖真实客户端交互、网络下载和其他加载器启动。
