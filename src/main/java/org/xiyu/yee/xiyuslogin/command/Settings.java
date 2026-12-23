@@ -71,11 +71,11 @@ public final class Settings {
     }
 
     private static boolean allowed(ServerPlayer p) {
-        return p.createCommandSourceStack().hasPermission(4) && AuthManager.getInstance().isAuthenticated(p.getUUID());
+        return p.createCommandSourceStack().permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER) && AuthManager.getInstance().isAuthenticated(p.getUUID());
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> commands() {
-        var root = Commands.literal("config").requires(s -> !(s.getEntity() instanceof ServerPlayer p) || allowed(p))
+        var root = Commands.literal("config")
                 .executes(ctx -> chat(ctx.getSource()))
                 .then(Commands.literal("gui").executes(ctx -> {
                     var p = ctx.getSource().getPlayerOrException();
@@ -115,7 +115,7 @@ public final class Settings {
 
     private static MutableComponent link(Component label, String command) {
         return Component.literal(" [").append(label).append("]").withStyle(style -> style
-                .withColor(0x55ffff).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xiyuslogin config " + command)));
+                .withColor(0x55ffff).withClickEvent(new ClickEvent.RunCommand("/xiyuslogin config " + command)));
     }
 
     private static int chat(CommandSourceStack source) {
@@ -145,8 +145,8 @@ public final class Settings {
 
         @Override public ItemStack quickMoveStack(Player p, int slot) { return ItemStack.EMPTY; }
 
-        @Override public void clicked(int slot, int button, ClickType type, Player p) {
-            if (p instanceof ServerPlayer player && allowed(player) && type == ClickType.PICKUP && button == 0) {
+        @Override public void clicked(int slot, int button, ContainerInput type, Player p) {
+            if (p instanceof ServerPlayer player && allowed(player) && type == ContainerInput.PICKUP && button == 0) {
                 for (Button b : actions) {
                     if (b.slot == slot) {
                         player.closeContainer();

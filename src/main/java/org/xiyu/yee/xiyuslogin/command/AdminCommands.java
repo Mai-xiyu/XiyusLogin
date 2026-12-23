@@ -1,7 +1,7 @@
 package org.xiyu.yee.xiyuslogin.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,27 +23,27 @@ public class AdminCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("xiyuslogin")
-                .requires(source -> source.hasPermission(4))
+                .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_OWNERS))
                 .then(Settings.commands())
                 .then(Commands.literal("reload")
                         .executes(AdminCommands::reload))
                 .then(Commands.literal("info")
-                        .then(Commands.argument("player", StringArgumentType.string())
+                        .then(Commands.argument("player", StringArgument.string())
                                 .executes(AdminCommands::playerInfo)))
                 .then(Commands.literal("resetpassword")
-                        .then(Commands.argument("player", StringArgumentType.string())
-                                .then(Commands.argument("newPassword", StringArgumentType.string())
+                        .then(Commands.argument("player", StringArgument.string())
+                                .then(Commands.argument("newPassword", StringArgument.string())
                                         .executes(AdminCommands::resetPassword))))
                 .then(Commands.literal("unregister")
-                        .then(Commands.argument("player", StringArgumentType.string())
+                        .then(Commands.argument("player", StringArgument.string())
                                 .executes(AdminCommands::unregister)))
                 .then(Commands.literal("resetrequests")
                         .executes(AdminCommands::listResetRequests))
                 .then(Commands.literal("approve")
-                        .then(Commands.argument("username", StringArgumentType.string())
+                        .then(Commands.argument("username", StringArgument.string())
                                 .executes(AdminCommands::approveReset)))
                 .then(Commands.literal("reject")
-                        .then(Commands.argument("username", StringArgumentType.string())
+                        .then(Commands.argument("username", StringArgument.string())
                                 .executes(AdminCommands::rejectReset)))
                 .then(Commands.literal("forceauth")
                         .then(Commands.argument("player", EntityArgument.player())
@@ -58,7 +58,7 @@ public class AdminCommands {
     }
 
     private static int playerInfo(CommandContext<CommandSourceStack> context) {
-        String playerName = StringArgumentType.getString(context, "player");
+        String playerName = StringArgument.getString(context, "player");
         AuthManager authManager = AuthManager.getInstance();
         PlayerDataManager.PlayerData playerData = authManager.getPlayerDataManager().getPlayerData(playerName);
 
@@ -89,8 +89,8 @@ public class AdminCommands {
     }
 
     private static int resetPassword(CommandContext<CommandSourceStack> context) {
-        String playerName = StringArgumentType.getString(context, "player");
-        String newPassword = StringArgumentType.getString(context, "newPassword");
+        String playerName = StringArgument.getString(context, "player");
+        String newPassword = StringArgument.getString(context, "newPassword");
 
         AuthManager authManager = AuthManager.getInstance();
         PlayerDataManager.PlayerData playerData = authManager.getPlayerDataManager().getPlayerData(playerName);
@@ -150,13 +150,9 @@ public class AdminCommands {
 
             MutableComponent approveButton = LoginText.component(XiyusLoginLanguageConfig.ADMIN_APPROVE_BUTTON)
                     .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(
-                                    ClickEvent.Action.RUN_COMMAND,
-                                    "/xiyuslogin approve " + request.getUsername()
+                            .withClickEvent(new ClickEvent.RunCommand("/xiyuslogin approve " + request.getUsername()
                             ))
-                            .withHoverEvent(new HoverEvent(
-                                    HoverEvent.Action.SHOW_TEXT,
-                                    LoginText.component(
+                            .withHoverEvent(new HoverEvent.ShowText(LoginText.component(
                                             XiyusLoginLanguageConfig.ADMIN_APPROVE_HOVER,
                                             "player", request.getUsername()
                                     )
@@ -165,13 +161,9 @@ public class AdminCommands {
 
             MutableComponent rejectButton = LoginText.component(XiyusLoginLanguageConfig.ADMIN_REJECT_BUTTON)
                     .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(
-                                    ClickEvent.Action.RUN_COMMAND,
-                                    "/xiyuslogin reject " + request.getUsername()
+                            .withClickEvent(new ClickEvent.RunCommand("/xiyuslogin reject " + request.getUsername()
                             ))
-                            .withHoverEvent(new HoverEvent(
-                                    HoverEvent.Action.SHOW_TEXT,
-                                    LoginText.component(
+                            .withHoverEvent(new HoverEvent.ShowText(LoginText.component(
                                             XiyusLoginLanguageConfig.ADMIN_REJECT_HOVER,
                                             "player", request.getUsername()
                                     )
@@ -189,7 +181,7 @@ public class AdminCommands {
     }
 
     private static int approveReset(CommandContext<CommandSourceStack> context) {
-        String username = StringArgumentType.getString(context, "username");
+        String username = StringArgument.getString(context, "username");
         AuthManager authManager = AuthManager.getInstance();
 
         if (authManager.getPlayerDataManager().approvePasswordReset(username)) {
@@ -212,7 +204,7 @@ public class AdminCommands {
     }
 
     private static int rejectReset(CommandContext<CommandSourceStack> context) {
-        String username = StringArgumentType.getString(context, "username");
+        String username = StringArgument.getString(context, "username");
         AuthManager authManager = AuthManager.getInstance();
 
         if (authManager.getPlayerDataManager().rejectPasswordReset(username)) {

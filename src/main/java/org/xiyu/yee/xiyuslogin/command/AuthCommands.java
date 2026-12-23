@@ -1,7 +1,7 @@
 package org.xiyu.yee.xiyuslogin.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -22,21 +22,21 @@ public class AuthCommands {
         }
 
         dispatcher.register(Commands.literal("psforget")
-                .then(Commands.argument("reason", StringArgumentType.string())
-                        .then(Commands.argument("newPassword", StringArgumentType.string())
+                .then(Commands.argument("reason", StringArgument.string())
+                        .then(Commands.argument("newPassword", StringArgument.string())
                                 .executes(AuthCommands::passwordForget))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> loginCommand(String command) {
         return Commands.literal(command)
-                .then(Commands.argument("password", StringArgumentType.string())
+                .then(Commands.argument("password", StringArgument.string())
                         .executes(AuthCommands::login));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> registerCommand(String command) {
         return Commands.literal(command)
-                .then(Commands.argument("password", StringArgumentType.string())
-                        .then(Commands.argument("confirmPassword", StringArgumentType.string())
+                .then(Commands.argument("password", StringArgument.string())
+                        .then(Commands.argument("confirmPassword", StringArgument.string())
                                 .executes(AuthCommands::register)));
     }
 
@@ -46,7 +46,7 @@ public class AuthCommands {
             return 0;
         }
 
-        String password = StringArgumentType.getString(context, "password");
+        String password = StringArgument.getString(context, "password");
         AuthManager.getInstance().loginPlayer(player, password);
         return 1;
     }
@@ -57,8 +57,8 @@ public class AuthCommands {
             return 0;
         }
 
-        String password = StringArgumentType.getString(context, "password");
-        String confirmPassword = StringArgumentType.getString(context, "confirmPassword");
+        String password = StringArgument.getString(context, "password");
+        String confirmPassword = StringArgument.getString(context, "confirmPassword");
 
         AuthManager.getInstance().registerPlayer(player, password, confirmPassword);
         return 1;
@@ -70,8 +70,8 @@ public class AuthCommands {
             return 0;
         }
 
-        String reason = StringArgumentType.getString(context, "reason");
-        String newPassword = StringArgumentType.getString(context, "newPassword");
+        String reason = StringArgument.getString(context, "reason");
+        String newPassword = StringArgument.getString(context, "newPassword");
 
         AuthManager.getInstance().submitPasswordResetRequest(player, reason, newPassword);
         return 1;
