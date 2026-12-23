@@ -42,10 +42,11 @@ public class LoginGameTests {
     }
 
     private static void verify(GameTestHelper h) {
-        var chunk = new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO));
+        var chunk = new net.minecraft.world.level.ChunkPos(0, 0);
         var level = h.getLevel();
+        // Keep the mock spawn ticking independently of the randomized GameTest location.
+        level.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.FORCED, chunk, 4);
         net.minecraft.world.level.ChunkPos.rangeClosed(chunk, 1).forEach(pos -> {
-            level.setChunkForced(pos.x, pos.z, true);
             level.getChunk(pos.x, pos.z);
         });
         waitForSpawn(h, chunk);
@@ -149,8 +150,8 @@ public class LoginGameTests {
             update(Map.of("mode", "ASK", "storage", "SQLITE"));
             var auth = org.xiyu.yee.xiyuslogin.manager.AuthManager.getInstance();
             auth.initialize(server);
-            // Place the mock player inside the already ticking test area.
-            h.getLevel().setDefaultSpawnPos(new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(65), 0);
+            // Place both mock players in the prepared spawn chunk.
+            h.getLevel().setDefaultSpawnPos(new net.minecraft.world.level.ChunkPos(0, 0).getMiddleBlockPosition(65), 0);
             h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS).set(0, server);
             var guest = h.makeMockServerPlayerInLevel();
             check(h, org.xiyu.yee.xiyuslogin.manager.FreezeManager.isFrozen(guest.getUUID()), "join freeze");
