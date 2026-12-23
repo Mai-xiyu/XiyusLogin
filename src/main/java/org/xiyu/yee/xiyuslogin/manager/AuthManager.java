@@ -81,13 +81,9 @@ public class AuthManager {
     private void sendForgetPasswordMessage(ServerPlayer player) {
         MutableComponent forgetPasswordMessage = LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_PREFIX)
                 .setStyle(Style.EMPTY
-                        .withClickEvent(new ClickEvent(
-                                ClickEvent.Action.SUGGEST_COMMAND,
-                                LoginText.text(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUGGEST_COMMAND)
+                        .withClickEvent(new ClickEvent.SuggestCommand(LoginText.text(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUGGEST_COMMAND)
                         ))
-                        .withHoverEvent(new HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_HOVER)
+                        .withHoverEvent(new HoverEvent.ShowText(LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_HOVER)
                         ))
                 )
                 .append(LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUFFIX));

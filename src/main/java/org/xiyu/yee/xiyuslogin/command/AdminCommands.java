@@ -150,13 +150,9 @@ public class AdminCommands {
 
             MutableComponent approveButton = LoginText.component(XiyusLoginLanguageConfig.ADMIN_APPROVE_BUTTON)
                     .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(
-                                    ClickEvent.Action.RUN_COMMAND,
-                                    "/xiyuslogin approve " + request.getUsername()
+                            .withClickEvent(new ClickEvent.RunCommand("/xiyuslogin approve " + request.getUsername()
                             ))
-                            .withHoverEvent(new HoverEvent(
-                                    HoverEvent.Action.SHOW_TEXT,
-                                    LoginText.component(
+                            .withHoverEvent(new HoverEvent.ShowText(LoginText.component(
                                             XiyusLoginLanguageConfig.ADMIN_APPROVE_HOVER,
                                             "player", request.getUsername()
                                     )
@@ -165,13 +161,9 @@ public class AdminCommands {
 
             MutableComponent rejectButton = LoginText.component(XiyusLoginLanguageConfig.ADMIN_REJECT_BUTTON)
                     .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(
-                                    ClickEvent.Action.RUN_COMMAND,
-                                    "/xiyuslogin reject " + request.getUsername()
+                            .withClickEvent(new ClickEvent.RunCommand("/xiyuslogin reject " + request.getUsername()
                             ))
-                            .withHoverEvent(new HoverEvent(
-                                    HoverEvent.Action.SHOW_TEXT,
-                                    LoginText.component(
+                            .withHoverEvent(new HoverEvent.ShowText(LoginText.component(
                                             XiyusLoginLanguageConfig.ADMIN_REJECT_HOVER,
                                             "player", request.getUsername()
                                     )

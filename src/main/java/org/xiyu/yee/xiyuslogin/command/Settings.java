@@ -115,7 +115,7 @@ public final class Settings {
 
     private static MutableComponent link(Component label, String command) {
         return Component.literal(" [").append(label).append("]").withStyle(style -> style
-                .withColor(0x55ffff).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xiyuslogin config " + command)));
+                .withColor(0x55ffff).withClickEvent(new ClickEvent.RunCommand("/xiyuslogin config " + command)));
     }
 
     private static int chat(CommandSourceStack source) {
