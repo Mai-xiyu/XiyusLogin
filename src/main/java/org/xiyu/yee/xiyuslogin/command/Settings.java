@@ -14,7 +14,6 @@ import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import org.xiyu.yee.xiyuslogin.config.LoginText;
 import org.xiyu.yee.xiyuslogin.config.XiyusLoginConfig;
-import org.xiyu.yee.xiyuslogin.manager.AuthManager;
 
 import java.util.*;
 import static org.xiyu.yee.xiyuslogin.config.XiyusLoginConfig.*;
@@ -71,22 +70,22 @@ public final class Settings {
     }
 
     private static boolean allowed(ServerPlayer p) {
-        return p.createCommandSourceStack().hasPermission(4) && AuthManager.getInstance().isAuthenticated(p.getUUID());
+        return AdminCommands.authorized(p.createCommandSourceStack());
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> commands() {
         var root = Commands.literal("config").requires(s -> !(s.getEntity() instanceof ServerPlayer p) || allowed(p))
-                .executes(ctx -> chat(ctx.getSource()))
-                .then(Commands.literal("gui").executes(ctx -> {
+                .executes(AdminCommands.guarded(ctx -> chat(ctx.getSource())))
+                .then(Commands.literal("gui").executes(AdminCommands.guarded(ctx -> {
                     var p = ctx.getSource().getPlayerOrException();
                     p.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new Menu(id, inventory),
                             LoginText.component("settings")));
                     return 1;
-                }));
+                })));
         for (Button b : buttons()) {
             var key = Commands.literal(b.key);
             for (String v : List.of("true", "false").contains(b.value) ? List.of("true", "false") : List.of(b.value)) {
-                key.then(Commands.literal(v).executes(ctx -> apply(ctx.getSource(), b.key, v)));
+                key.then(Commands.literal(v).executes(AdminCommands.guarded(ctx -> apply(ctx.getSource(), b.key, v))));
             }
             root.then(key);
         }
