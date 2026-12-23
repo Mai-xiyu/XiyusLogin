@@ -4,7 +4,6 @@ import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundPickItemPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
@@ -67,8 +66,8 @@ public abstract class ServerGamePacketListenerImplMixin {
         blockInventoryMutation(ci);
     }
 
-    @Inject(method = "handlePickItem", at = @At("HEAD"), cancellable = true)
-    private void xiyuslogin$blockPickItem(ServerboundPickItemPacket packet, CallbackInfo ci) {
+    @Inject(method = {"handlePickItemFromBlock", "handlePickItemFromEntity"}, at = @At("HEAD"), cancellable = true)
+    private void xiyuslogin$blockPickItem(CallbackInfo ci) {
         blockInventoryMutation(ci);
     }
 
