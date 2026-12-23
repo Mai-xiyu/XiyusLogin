@@ -56,7 +56,7 @@ public class AuthManager {
         boolean isRegistered = playerDataManager.isPlayerRegistered(username);
         Xiyuslogin.LOGGER.debug("Player {} registration status: {}", username, isRegistered);
 
-        if (isRegistered && !player.createCommandSourceStack().hasPermission(4) && hasValidIpSession(username, player)) {
+        if (isRegistered && !player.createCommandSourceStack().permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER) && hasValidIpSession(username, player)) {
             authenticatedPlayers.put(uuid, true);
             player.sendSystemMessage(LoginText.component(XiyusLoginLanguageConfig.SESSION_RESTORED));
             Xiyuslogin.LOGGER.info("Restored IP session for player {} ({}) from {}", username, uuid, player.getIpAddress());
@@ -81,13 +81,9 @@ public class AuthManager {
     private void sendForgetPasswordMessage(ServerPlayer player) {
         MutableComponent forgetPasswordMessage = LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_PREFIX)
                 .setStyle(Style.EMPTY
-                        .withClickEvent(new ClickEvent(
-                                ClickEvent.Action.SUGGEST_COMMAND,
-                                LoginText.text(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUGGEST_COMMAND)
+                        .withClickEvent(new ClickEvent.SuggestCommand(LoginText.text(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUGGEST_COMMAND)
                         ))
-                        .withHoverEvent(new HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_HOVER)
+                        .withHoverEvent(new HoverEvent.ShowText(LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_HOVER)
                         ))
                 )
                 .append(LoginText.component(XiyusLoginLanguageConfig.FORGET_PASSWORD_SUFFIX));
