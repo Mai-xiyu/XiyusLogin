@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -182,15 +182,9 @@ public class FreezeManager {
         double x = XiyusLoginConfig.FAKE_POSITION_X.get();
         double y = XiyusLoginConfig.FAKE_POSITION_Y.get();
         double z = XiyusLoginConfig.FAKE_POSITION_Z.get();
-        player.connection.send(new ClientboundPlayerPositionPacket(
-                x,
-                y,
-                z,
-                player.getYRot(),
-                player.getXRot(),
-                java.util.Set.of(),
-                FAKE_TELEPORT_ID
-        ));
+        player.connection.send(new ClientboundPlayerPositionPacket(FAKE_TELEPORT_ID,
+                new net.minecraft.world.entity.PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO,
+                        player.getYRot(), player.getXRot()), java.util.Set.of()));
 
         int fakeChunkX = (int) Math.floor(x) >> 4;
         int fakeChunkZ = (int) Math.floor(z) >> 4;
@@ -204,7 +198,7 @@ public class FreezeManager {
     }
 
     private void sendFlatFakeChunks(ServerPlayer player, int centerChunkX, int centerChunkZ) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         int radius = XiyusLoginConfig.FAKE_FLAT_CHUNK_RADIUS.get();
         int minY = level.dimensionType().minY();
         int maxY = minY + level.dimensionType().height() - 1;
@@ -245,9 +239,9 @@ public class FreezeManager {
     }
 
     private Block resolveFakeFlatBlock() {
-        ResourceLocation blockId = ResourceLocation.tryParse(XiyusLoginConfig.FAKE_FLAT_BLOCK.get());
+        Identifier blockId = Identifier.tryParse(XiyusLoginConfig.FAKE_FLAT_BLOCK.get());
         if (blockId != null) {
-            Block block = BuiltInRegistries.BLOCK.get(blockId);
+            Block block = BuiltInRegistries.BLOCK.getValue(blockId);
             if (block != Blocks.AIR) {
                 return block;
             }
@@ -264,7 +258,7 @@ public class FreezeManager {
         ChunkPos center = player.chunkPosition();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                player.connection.send(new ClientboundForgetLevelChunkPacket(new ChunkPos(center.x + dx, center.z + dz)));
+                player.connection.send(new ClientboundForgetLevelChunkPacket(new ChunkPos(center.x() + dx, center.z() + dz)));
             }
         }
     }
@@ -290,7 +284,7 @@ public class FreezeManager {
         }
 
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-        player.connection.send(new ClientboundSetChunkCacheCenterPacket(player.chunkPosition().x, player.chunkPosition().z));
+        player.connection.send(new ClientboundSetChunkCacheCenterPacket(player.chunkPosition().x(), player.chunkPosition().z()));
     }
 
     private void applyFrozenPlayerState(ServerPlayer player, FrozenPlayerData frozenData) {
@@ -315,9 +309,9 @@ public class FreezeManager {
             player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20, 0, false, false));
         }
 
-        if (!player.hasEffect(MobEffects.DAMAGE_RESISTANCE)
-                || player.getEffect(MobEffects.DAMAGE_RESISTANCE).getDuration() <= 10) {
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 255, false, false));
+        if (!player.hasEffect(MobEffects.RESISTANCE)
+                || player.getEffect(MobEffects.RESISTANCE).getDuration() <= 10) {
+            player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20, 255, false, false));
         }
 
         if (!player.hasEffect(MobEffects.BLINDNESS)
@@ -329,7 +323,7 @@ public class FreezeManager {
     private void removeAllEffects(ServerPlayer player) {
         player.removeEffect(MobEffects.NIGHT_VISION);
         player.removeEffect(MobEffects.INVISIBILITY);
-        player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        player.removeEffect(MobEffects.RESISTANCE);
         player.removeEffect(MobEffects.BLINDNESS);
     }
 

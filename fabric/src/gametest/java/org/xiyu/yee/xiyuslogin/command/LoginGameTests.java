@@ -18,10 +18,26 @@ public class LoginGameTests {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         var access = LevelStorageSource.createDefault(Path.of("worlds")).createAccess("test");
+        Path folder = Path.of("worlds/test/datapacks/xiyuslogin");
+        String test = "data/xiyuslogin/test_instance/auth.json";
+        Files.createDirectories(folder.resolve(test).getParent());
+        try (var metadata = LoginGameTests.class.getResourceAsStream("/test-pack.mcmeta");
+             var definition = LoginGameTests.class.getResourceAsStream("/" + test)) {
+            Files.copy(metadata, folder.resolve("pack.mcmeta"));
+            Files.copy(definition, folder.resolve(test));
+        }
         var packs = ServerPacksSource.createPackRepository(access);
-        var tests = List.of(new TestFunction("auth", "xiyuslogin", "minecraft:bastion/blocks/air",
-                200, 0, true, LoginGameTests::verify));
-        MinecraftServer.spin(thread -> GameTestServer.create(thread, access, packs, tests, new BlockPos(0, 64, 0)));
+        MinecraftServer.spin(thread -> GameTestServer.create(thread, access, packs,
+                Optional.of("xiyuslogin:auth"), false, 1));
+    }
+
+    public static void register() {
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TEST_FUNCTION,
+                "xiyuslogin:auth", (java.util.function.Consumer<GameTestHelper>) LoginGameTests::verify);
+    }
+
+    private static void check(GameTestHelper h, boolean ok, String message) {
+        h.assertTrue(ok, net.minecraft.network.chat.Component.literal(message));
     }
 
     private static void verify(GameTestHelper h) {
@@ -29,16 +45,16 @@ public class LoginGameTests {
             var server = h.getLevel().getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
                     "xiyuslogin config protectUnauthenticatedPlayers false");
-            h.assertTrue(!PROTECT_UNAUTHENTICATED_PLAYERS.get(), "Commands mixin");
+            check(h, !PROTECT_UNAUTHENTICATED_PLAYERS.get(), "Commands mixin");
             reload();
             LoginText.load();
-            h.assertTrue(STORAGE.get() == Storage.SQLITE && MODE.get() == Mode.ASK, "defaults");
-            h.assertTrue(Settings.panel().getSiblings().stream().anyMatch(part ->
+            check(h, STORAGE.get() == Storage.SQLITE && MODE.get() == Mode.ASK, "defaults");
+            check(h, Settings.panel().getSiblings().stream().anyMatch(part ->
                     part.getStyle().getClickEvent() != null), "missing chat actions");
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "xiyuslogin config mirror GITEE");
-            h.assertTrue(MODE.get() == Mode.PACK && MIRROR.get() == Mirror.GITEE, "pack selection");
+            check(h, MODE.get() == Mode.PACK && MIRROR.get() == Mirror.GITEE, "pack selection");
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "xiyuslogin config language zh_cn");
-            h.assertTrue(MODE.get() == Mode.SERVER && LANGUAGE.get().equals("zh_cn"), "exclusive server mode");
+            check(h, MODE.get() == Mode.SERVER && LANGUAGE.get().equals("zh_cn"), "exclusive server mode");
             Path legacy = Files.createDirectory(Path.of("legacy"));
             var digest = java.security.MessageDigest.getInstance("SHA-256");
             digest.update(new byte[16]);
@@ -49,16 +65,16 @@ public class LoginGameTests {
             Files.writeString(legacy.resolve("xiyus_password_reset_requests.json"),
                     "{\"old\":{\"username\":\"old\",\"newPassword\":\"replacement\"}}");
             var imported = new PlayerDataManager(legacy);
-            h.assertTrue(imported.loginPlayer("old", "legacy") &&
+            check(h, imported.loginPlayer("old", "legacy") &&
                     imported.getPlayerData("old").getPasswordHash().startsWith("pbkdf2:"), "legacy login upgrade");
-            h.assertTrue(imported.approvePasswordReset("old") && imported.loginPlayer("old", "replacement"), "legacy reset");
+            check(h, imported.approvePasswordReset("old") && imported.loginPlayer("old", "replacement"), "legacy reset");
             imported.close();
             Path dir = Files.createDirectory(Path.of("accounts"));
             var data = new PlayerDataManager(dir);
             UUID id = UUID.randomUUID();
-            h.assertTrue(data.registerPlayer("Test", "password", id), "registration");
-            h.assertTrue(!data.registerPlayer("TEST", "other", id), "duplicate");
-            h.assertTrue(!data.loginPlayer("test", "wrong"), "wrong password");
+            check(h, data.registerPlayer("Test", "password", id), "registration");
+            check(h, !data.registerPlayer("TEST", "other", id), "duplicate");
+            check(h, !data.loginPlayer("test", "wrong"), "wrong password");
             data.addPasswordResetRequest("Test", "reason", "new-secret", id);
             data.close();
             List<String> targets = new ArrayList<>(List.of("JSON", "JSON", "SQLITE", "JSON"));
@@ -70,35 +86,35 @@ public class LoginGameTests {
             for (String storage : targets) {
                 update(Map.of("storage", storage));
                 data = new PlayerDataManager(dir);
-                h.assertTrue(data.getPasswordResetRequests().size() == 1, "duplicate or lost reset");
-                h.assertTrue(data.loginPlayer("TEST", "password"), "lost account");
+                check(h, data.getPasswordResetRequests().size() == 1, "duplicate or lost reset");
+                check(h, data.loginPlayer("TEST", "password"), "lost account");
                 data.close();
                 String file = Files.readString(dir.resolve("xiyuslogin-accounts.json"));
-                h.assertTrue(!file.contains("new-secret") && file.contains("\"revision\":3"), "migration rewrote records");
+                check(h, !file.contains("new-secret") && file.contains("\"revision\":3"), "migration rewrote records");
             }
             data = new PlayerDataManager(dir);
-            h.assertTrue(data.approvePasswordReset("Test") && !data.approvePasswordReset("Test"), "approval replay");
+            check(h, data.approvePasswordReset("Test") && !data.approvePasswordReset("Test"), "approval replay");
             data.close();
             update(Map.of("storage", "SQLITE", "mode", "SERVER", "language", "en_us"));
             reload();
             data = new PlayerDataManager(dir);
-            h.assertTrue(data.loginPlayer("test", "new-secret") && !data.loginPlayer("test", "password"), "stale password");
-            h.assertTrue(data.getPasswordResetRequests().isEmpty(), "resurrected request");
+            check(h, data.loginPlayer("test", "new-secret") && !data.loginPlayer("test", "password"), "stale password");
+            check(h, data.getPasswordResetRequests().isEmpty(), "resurrected request");
             data.close();
-            h.assertTrue(LoginText.text("passwordTooShort", "min", 6).contains("6 characters"), "language");
+            check(h, LoginText.text("passwordTooShort", "min", 6).contains("6 characters"), "language");
             update(Map.of("mode", "PACK"));
-            h.assertTrue(LoginText.component("loginSuccess").getContents() instanceof
+            check(h, LoginText.component("loginSuccess").getContents() instanceof
                     net.minecraft.network.chat.contents.TranslatableContents, "pack mode");
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
             AdminCommands.register(dispatcher);
             AuthCommands.register(dispatcher);
-            h.assertTrue(dispatcher.findNode(List.of("xiyuslogin", "config", "mirror", "GITEE")) != null, "command");
+            check(h, dispatcher.findNode(List.of("xiyuslogin", "config", "mirror", "GITEE")) != null, "command");
             var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             var menu = new Settings.Menu(1, player.getInventory());
-            h.assertTrue(menu.getRowCount() == 6 && !menu.getSlot(10).getItem().isEmpty(), "menu");
-            h.assertTrue(menu.quickMoveStack(player, 10).isEmpty(), "shift-click");
-            menu.clicked(10, 0, net.minecraft.world.inventory.ClickType.PICKUP, player);
-            h.assertTrue(MODE.get() == Mode.PACK && !menu.getSlot(10).getItem().isEmpty(), "unauthorized click");
+            check(h, menu.getRowCount() == 6 && !menu.getSlot(10).getItem().isEmpty(), "menu");
+            check(h, menu.quickMoveStack(player, 10).isEmpty(), "shift-click");
+            menu.clicked(10, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+            check(h, MODE.get() == Mode.PACK && !menu.getSlot(10).getItem().isEmpty(), "unauthorized click");
             Path other = Files.createDirectory(Path.of("conflict"));
             update(Map.of("storage", "JSON"));
             new PlayerDataManager(other).close();
@@ -106,15 +122,15 @@ public class LoginGameTests {
             update(Map.of("storage", "SQLITE"));
             try {
                 new PlayerDataManager(other).close();
-                h.fail("Foreign database overwritten");
+                h.fail(net.minecraft.network.chat.Component.literal("Foreign database overwritten"));
             } catch (IllegalStateException expected) {
-                h.assertTrue(expected.getCause().getMessage().contains("Conflicting"), "wrong failure");
+                check(h, expected.getCause().getMessage().contains("Conflicting"), "wrong failure");
             }
             System.out.println("XiyusLogin GameTest completed");
             h.succeed();
         } catch (Exception ex) {
             ex.printStackTrace();
-            h.fail(ex.toString());
+            h.fail(net.minecraft.network.chat.Component.literal(ex.toString()));
         }
     }
 }

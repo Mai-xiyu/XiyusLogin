@@ -1,4 +1,4 @@
-# XiyusLogin · Minecraft 1.21.1
+# XiyusLogin · Minecraft 26.1.2
 
 纯服务端登录模组。分支名对应游戏正式版。只在独立服务端安装与版本、加载器匹配的一个 JAR，玩家无需安装模组。源码基于 [Gitee 706cec1](https://gitee.com/mai_xiyu/XiyusLogin/tree/706cec1113480399c0c48a6fb129737eb8c7da5d)，保留原仓库 LICENSE。
 
@@ -49,7 +49,7 @@ enableIpSession = false
 
 ## 构建与验证
 
-使用 JDK 21 和 Gradle Wrapper。构建加载器列表见 gradle.properties。产物在各子项目 build/libs，选择不带 -dev 的 JAR。
+使用 JDK 25 和 Gradle Wrapper。构建加载器列表见 gradle.properties。产物在各子项目 build/libs，选择不带 -dev 的 JAR。
 
 ```sh
 ./gradlew build
