@@ -12,7 +12,7 @@ import org.xiyu.yee.xiyuslogin.config.*;
 
 @Mixin(net.minecraft.server.level.ServerPlayer.class)
 abstract class ServerPlayerMixin {
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void xiyuslogin$protect(CallbackInfoReturnable<Boolean> ci) {
         ServerPlayer player = (ServerPlayer)(Object)this;
         if (XiyusLoginConfig.PROTECT_UNAUTHENTICATED_PLAYERS.get() && FreezeManager.isFrozen(player.getUUID()))
