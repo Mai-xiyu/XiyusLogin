@@ -5,6 +5,24 @@ plugins {
     id 'xyz.wagyourtail.unimined' version '1.4.2-SNAPSHOT' apply false
 }
 
+allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = "https://maven.fabricmc.net/"
+                    patternLayout {
+                        artifact "[organisation]/[module]/0.0.0/[module]-0.0.0(-[classifier]).[ext]"
+                        m2compatible = true
+                    }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("net.fabricmc", "intermediary") }
+        }
+    }
+}
+
 subprojects {
     apply plugin: 'java'
     apply plugin: 'xyz.wagyourtail.unimined'
@@ -25,9 +43,8 @@ subprojects {
     unimined.minecraft {
         version project.minecraft_version
         mappings {
-            mojmap()
-            devNamespace "mojmap"
-            devFallbackNamespace "mojmap"
+            devNamespace "official"
+            devFallbackNamespace "official"
         }
         if (platform == 'fabric') {
             fabric { loader project.fabric_loader }
