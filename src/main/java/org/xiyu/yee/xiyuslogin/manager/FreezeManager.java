@@ -182,15 +182,9 @@ public class FreezeManager {
         double x = XiyusLoginConfig.FAKE_POSITION_X.get();
         double y = XiyusLoginConfig.FAKE_POSITION_Y.get();
         double z = XiyusLoginConfig.FAKE_POSITION_Z.get();
-        player.connection.send(new ClientboundPlayerPositionPacket(
-                x,
-                y,
-                z,
-                player.getYRot(),
-                player.getXRot(),
-                java.util.Set.of(),
-                FAKE_TELEPORT_ID
-        ));
+        player.connection.send(new ClientboundPlayerPositionPacket(FAKE_TELEPORT_ID,
+                new net.minecraft.world.entity.PositionMoveRotation(new Vec3(x, y, z), Vec3.ZERO,
+                        player.getYRot(), player.getXRot()), java.util.Set.of()));
 
         int fakeChunkX = (int) Math.floor(x) >> 4;
         int fakeChunkZ = (int) Math.floor(z) >> 4;
@@ -247,7 +241,7 @@ public class FreezeManager {
     private Block resolveFakeFlatBlock() {
         ResourceLocation blockId = ResourceLocation.tryParse(XiyusLoginConfig.FAKE_FLAT_BLOCK.get());
         if (blockId != null) {
-            Block block = BuiltInRegistries.BLOCK.get(blockId);
+            Block block = BuiltInRegistries.BLOCK.getValue(blockId);
             if (block != Blocks.AIR) {
                 return block;
             }
