@@ -1,4 +1,4 @@
-# XiyusLogin · Minecraft 1.21.1
+# XiyusLogin · Minecraft 1.21.4
 
 纯服务端登录模组。分支名对应游戏正式版。只在独立服务端安装与版本、加载器匹配的一个 JAR，玩家无需安装模组。源码基于 [Gitee 706cec1](https://gitee.com/mai_xiyu/XiyusLogin/tree/706cec1113480399c0c48a6fb129737eb8c7da5d)，保留原仓库 LICENSE。
 
