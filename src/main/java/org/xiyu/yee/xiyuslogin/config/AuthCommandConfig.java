@@ -26,6 +26,7 @@ public final class AuthCommandConfig {
 
         String trimmed = alias.trim();
         return !trimmed.isEmpty()
+                && !trimmed.equalsIgnoreCase("xiyuslogin")
                 && trimmed.equals(alias)
                 && !trimmed.startsWith("/")
                 && !WHITESPACE.matcher(trimmed).find();
